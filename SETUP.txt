@@ -1,0 +1,22 @@
+FORK & FOLK SETUP (a computer is easiest)
+
+A. Database (Google Sheets, free)
+1. Create a new Google Sheet. Open Extensions > Apps Script.
+2. Replace everything with the contents of Code.gs. Change CHANGE-ME to your own long PIN. Save.
+3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Authorise it.
+4. Copy the web app URL (ends in /exec).
+5. Open site/config.js and paste the URL between the quotes.
+
+B. Public website (Netlify, free)
+1. Sign up at netlify.com (only you need an account, customers do not).
+2. Drag the "site" folder onto app.netlify.com/drop.
+3. Rename the site in its settings, e.g. forkandfolk-penang. Do this BEFORE printing QR codes.
+
+C. QR codes
+Open https://YOUR-SITE/qr.html and screenshot or print each table's code.
+
+Staff screen: https://YOUR-SITE/staff.html (enter PIN).
+
+TEST before use: scan a code on a phone, place an order, check it appears on the staff screen and in the Sheet.
+If you change a price: edit both site/menu.js and PRICES in Code.gs, then redeploy both
+(Apps Script: Manage deployments > Edit > New version).

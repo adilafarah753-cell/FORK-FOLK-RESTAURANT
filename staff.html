@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="s.css">
+<title>Fork &amp; Folk staff</title><header><h1>Staff orders</h1></header>
+<main><input id="pin" type="password" placeholder="Staff PIN"><button id="go">Open orders</button><p id="msg"></p><div id="list"></div><h2>Sold out</h2><div id="so"></div></main>
+<script src="config.js"></script><script src="menu.js"></script><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let sold=[],timer;
+async function load(extra){
+ try{const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action:'list',pin:$('pin').value,...extra})}).then(r=>r.json());
+  if(!r.ok)throw Error(r.error);
+  if(extra)return load();
+  sold=r.sold;$('msg').textContent='Updated '+new Date().toLocaleTimeString();
+  $('list').innerHTML=r.orders.map(o=>`<div class="item"><b>${esc(o[2])} ${esc(o[3])}, ${esc(o[4])} ${esc(o[5])}</b><div>${esc(o[6])}</div><div>RM ${(+o[7]).toFixed(2)}, ${new Date(o[1]).toLocaleTimeString()}</div><select data-id="${esc(o[0])}">${['New','Preparing','Ready','Served'].map(s=>`<option ${s===o[8]?'selected':''}>${s}</option>`).join('')}</select></div>`).join('');
+  $('so').innerHTML=MENU.map((m,k)=>`<label class="row"><span>${m.n}</span><span><input type="checkbox" data-k="${k}" ${sold.includes(m.n)?'checked':''}></span></label>`).join('');
+ }catch(e){$('msg').textContent='Could not load: '+e.message}
+}
+$('go').onclick=()=>{load();clearInterval(timer);timer=setInterval(()=>{if(document.activeElement.tagName!=='SELECT')load()},10000)};
+document.onchange=e=>{const d=e.target.dataset;
+ if(d.id)load({action:'status',id:d.id,status:e.target.value});
+ if(d.k){const n=MENU[d.k].n;load({action:'sold',sold:e.target.checked?[...sold,n]:sold.filter(x=>x!==n)})}};
+</script>

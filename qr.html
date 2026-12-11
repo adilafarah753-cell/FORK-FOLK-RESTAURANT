@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="s.css">
+<title>Table QR codes</title><main><h2>Table QR codes</h2><label>Number of tables <input id="n" type="number" value="10"></label><div id="out"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script>
+function draw(){out.innerHTML='';for(let t=1;t<=Math.min(+n.value,100);t++){const d=document.createElement('div');d.className='item';d.innerHTML=`<h2>Fork &amp; Folk, table ${t}</h2>`;out.append(d);new QRCode(d,{text:new URL('index.html?table='+t,location.href).href,width:220,height:220})}}
+n.oninput=draw;draw();
+</script>

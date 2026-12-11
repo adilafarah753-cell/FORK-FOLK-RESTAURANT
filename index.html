@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="s.css">
+<title>Fork &amp; Folk menu</title>
+<header><h1>Fork &amp; Folk</h1><div>Georgetown, Penang</div></header>
+<main><div id="menu"></div>
+<section id="co" hidden><h2>Checkout</h2><div id="cart"></div>
+<select id="type"><option>Dine-in</option><option>Takeaway</option></select>
+<input id="table" placeholder="Table number"><input id="name" placeholder="Your name"><input id="phone" type="tel" placeholder="Phone (for takeaway)">
+<textarea id="note" placeholder="Special request, e.g. less spicy"></textarea>
+<button id="place">Place order</button> <button id="back">Back to menu</button><p id="msg" role="status"></p></section></main>
+<div class="bar"><button id="view">View cart</button></div>
+<script src="config.js"></script><script src="menu.js"></script><script>
+const $=i=>document.getElementById(i),bar=document.querySelector('.bar');
+let cart={},sold=[],oid=null;
+const api=b=>fetch(API_URL,{method:'POST',body:JSON.stringify(b)}).then(r=>r.json());
+const ctl=(m,k)=>sold.includes(m.n)?'<b>Sold out</b>':`<span><button data-k="${k}" data-d="-1" aria-label="Less">−</button> ${cart[k]||0} <button data-k="${k}" data-d="1" aria-label="Add">+</button></span>`;
+function draw(){
+ let c='';
+ $('menu').innerHTML=MENU.map((m,k)=>(m.c!==c?`<h2>${c=m.c}</h2>`:'')+`<div class="item">${m.i?`<img src="${m.i}" alt="${m.n}" loading="lazy">`:''}<b>${m.n}</b><div>${m.d}</div><div class="row"><span>RM ${m.p.toFixed(2)}</span>${ctl(m,k)}</div></div>`).join('');
+ let t=0,n=0;
+ $('cart').innerHTML=Object.keys(cart).map(k=>{const m=MENU[k];t+=m.p*cart[k];n+=cart[k];return `<div class="row item"><span>${m.n}<br>RM ${(m.p*cart[k]).toFixed(2)}</span>${ctl(m,k)}</div>`}).join('')+`<h2>Total RM ${t.toFixed(2)}</h2>`;
+ $('view').textContent=`View cart (${n}) RM ${t.toFixed(2)}`;
+}
+function show(x){$('co').hidden=!x;$('menu').hidden=bar.hidden=x;scrollTo(0,0)}
+document.onclick=e=>{const d=e.target.dataset;if(!d.k)return;cart[d.k]=Math.min(50,Math.max(0,(cart[d.k]||0)+ +d.d));if(!cart[d.k])delete cart[d.k];oid=null;draw()};
+$('view').onclick=()=>show(true);$('back').onclick=()=>show(false);
+$('table').value=new URLSearchParams(location.search).get('table')||'';
+$('place').onclick=async()=>{
+ const v=i=>$(i).value.trim(),say=t=>$('msg').textContent=t;
+ if(!Object.keys(cart).length)return say('Add an item first.');
+ if(!v('name')||(v('type')==='Dine-in'?!v('table'):!v('phone')))return say('Enter your name, plus table number (dine-in) or phone (takeaway).');
+ if(!API_URL)return say('Online ordering is not connected yet. Please order with our staff.');
+ $('place').disabled=true;say('Sending…');oid=oid||Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ try{const r=await api({action:'order',id:oid,type:v('type'),table:v('table'),name:v('name'),phone:v('phone'),note:v('note'),items:Object.keys(cart).map(k=>({name:MENU[k].n,qty:cart[k]}))});
+  if(!r.ok)throw Error(r.error);
+  say('Order received. Your order number is '+oid.slice(-5).toUpperCase()+'. Please pay at the counter.');cart={};oid=null;draw();
+ }catch(e){say('Order not confirmed: '+e.message+'. Try again or tell our staff.')}
+ $('place').disabled=false;
+};
+draw();if(API_URL)api({action:'menu'}).then(r=>{sold=r.sold;draw()}).catch(()=>{});
+</script>
