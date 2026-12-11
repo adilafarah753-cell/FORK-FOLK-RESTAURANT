@@ -38,3 +38,227 @@ $('place').onclick=async()=>{
 };
 draw();if(API_URL)api({action:'menu'}).then(r=>{sold=r.sold;draw()}).catch(()=>{});
 </script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fork &amp; Folk | Georgetown, Penang</title>
+  <style>
+    :root {
+      --bg: #fffdf8;
+      --surface: #ffffff;
+      --ink: #1f1a17;
+      --muted: #665c55;
+      --accent: #b91c1c;
+      --accent-soft: #fef2f2;
+      --gold: #d97706;
+      --border: #eadfd3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 1.5rem 1rem;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+    .container { max-width: 900px; margin: 0 auto; padding: 1rem; }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--gold);
+      color: #fff;
+      border-color: var(--gold);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .card h3 { margin: 0; font-size: 1.05rem; }
+    .price { font-weight: 700; color: var(--accent); }
+    .desc { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--muted); }
+    .temp-row { display: flex; gap: 0.4rem; }
+    .temp-btn {
+      flex: 1;
+      padding: 0.35rem;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .temp-btn.selected {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .add-btn {
+      width: 100%;
+      padding: 0.55rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cart-box {
+      margin-top: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fork &amp; Folk</h1>
+    <p>Georgetown, Penang — QR Table Menu</p>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" id="categoryTabs"></nav>
+    <section class="grid" id="menuGrid"></section>
+
+    <aside class="cart-box">
+      <h2>Order Summary</h2>
+      <div id="cartItems">No items added yet.</div>
+      <p><strong>Total: RM <span id="cartTotal">0.00</span></strong></p>
+    </aside>
+  </main>
+
+  <script>
+    const categories = ["All", "Rice", "Noodle", "Traditional Dishes", "Vegetables", "Drinks"];
+    const menuItems = [
+      { id: 1, name: "Steamed White Rice", category: "Rice", price: 2.5, desc: "Fluffy and freshly steamed white rice." },
+      { id: 2, name: "Prawn Fried Rice", category: "Rice", price: 17.0, desc: "Fragrant fried rice with fresh prawns, egg and herbs." },
+      { id: 3, name: "Nasi Lemak with Fried Chicken", category: "Rice", price: 18.0, desc: "Coconut rice with crispy fried chicken, sambal, anchovies, peanuts, egg and cucumber." },
+      { id: 6, name: "Mee Goreng", category: "Noodle", price: 12.0, desc: "Stir-fried yellow noodles with savoury sauces, vegetables, egg and lime." },
+{ id: 7, name: "Char Kway Teow", category: "Noodle", price: 12.0, desc: "Flat rice noodles stir-fried over high heat with prawns, egg, bean sprouts and chives." },
+      { id: 13, name: "Beef Rendang", category: "Traditional Dishes", price: 13.0, desc: "Tender beef slow-cooked in spiced coconut milk gravy." },
+      { id: 21, name: "Kangkung Belacan", category: "Vegetables", price: 5.0, desc: "Water spinach stir-fried with garlic, chilli and belacan." },
+      { id: 26, name: "Teh Tarik", category: "Drinks", price: 6.0, desc: "Classic Malaysian pulled milk tea.", hasTemp: true },
+      { id: 27, name: "Kopi O", category: "Drinks", price: 4.0, desc: "Traditional black coffee brewed Malaysian style.", hasTemp: true }
+    ];
+
+    let activeCategory = "All";
+    const selectedTemp = {};
+    const cart = [];
+
+    function renderTabs() {
+      const tabsEl = document.getElementById("categoryTabs");
+      tabsEl.innerHTML = categories.map(cat =>
+        <button class="tab-btn ${cat === activeCategory ? "active" : ""}" onclick="setCategory('${cat}')">${cat}</button>
+      ).join("");
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderTabs();
+      renderMenu();
+    }
+
+    function setTemp(id, temp) {
+      selectedTemp[id] = temp;
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const gridEl = document.getElementById("menuGrid");
+      const list = activeCategory === "All"
+        ? menuItems
+        : menuItems.filter(item => item.category === activeCategory);
+
+      gridEl.innerHTML = list.map(item => {
+        const temp = selectedTemp[item.id] || "Ice";
+        const tempSelector = item.hasTemp ? 
+          <div class="temp-row">
+            <button type="button" class="temp-btn ${temp === "Ice" ? "selected" : ""}" onclick="setTemp(${item.id}, 'Ice')">Ice</button>
+            <button type="button" class="temp-btn ${temp === "Hot" ? "selected" : ""}" onclick="setTemp(${item.id}, 'Hot')">Hot</button>
+          </div> : "";
+
+        return 
+          <article class="card">
+            <div>
+              <div style="display:flex;justify-content:space-between;gap:0.5rem;">
+                <h3>${item.name}</h3>
+                <span class="price">RM ${item.price.toFixed(2)}</span>
+              </div>
+              <p class="desc">${item.desc}</p>
+            </div>
+            ${tempSelector}
+            <button type="button" class="add-btn" onclick="addToCart(${item.id})">Add to Order</button>
+          </article>;
+      }).join("");
+    }
+
+    function addToCart(id) {
+      const item = menuItems.find(m => m.id === id);
+      if (!item) return;
+      const tempLabel = item.hasTemp ?  (${selectedTemp[id] || "Ice"}) : "";
+      const key = ${item.name}${tempLabel};
+      const existing = cart.find(c => c.key === key);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ key, price: item.price, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function renderCart() {
+      const cartEl = document.getElementById("cartItems");
+      const totalEl = document.getElementById("cartTotal");
+      if (!cart.length) {
+        cartEl.textContent = "No items added yet.";
+        totalEl.textContent = "0.00";
+        return;
+      }
+      cartEl.innerHTML = cart.map(c =>
+        <div>${c.qty}x ${c.key} — RM ${(c.price * c.qty).toFixed(2)}</div>
+      ).join("");
+      const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      totalEl.textContent = total.toFixed(2);
+    }
+
+    renderTabs();
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>
